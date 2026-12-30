@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AbStreak</title>
+<meta name="description" content="Ad-free 30-day ab workout app.">
+<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AbStreak">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:500 800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#111214);--card:light-dark(#fff,#1c1d21);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#5d5d5d,#a3a3a8);--acc:#ff5a1f;--ok:#17a35a;--line:light-dark(#e2dfd8,#2c2d33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wrap">
+<style>
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:16px}
+header h1{font-size:clamp(32px,8vw,44px)}
+header p{margin:4px 0 0;color:var(--mute)}
+.ring{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.day{aspect-ratio:1;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0;display:grid;place-items:center;font-weight:800;font-size:18px;position:relative}
+.day small{position:absolute;bottom:4px;font-size:11px;font-weight:500;color:var(--mute)}
+.day.done{background:var(--ok);border-color:var(--ok);color:#fff}.day.done small{color:#e6fff0}
+.day.next{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.day.rest{border-style:dashed}
+</style>
+<header><div><h1>AbStreak</h1><p id="sub">Tap a day to start.</p></div><div class="ring" id="ring">0/30</div></header>
+<style>
+#lvs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}
+.lvb{flex:1 0 140px;background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:start;padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.lvb b{font-weight:800}.lvb small{color:var(--mute);font-size:13px}
+.lvb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+</style>
+<div id="lvs" role="group" aria-label="Level"></div>
+<div class="grid" id="grid"></div>
+
+<style>
+#detail{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+#detail h2{font-size:28px}
+.meta{color:var(--mute);margin:4px 0 12px}
+.list{list-style:none;margin:0 0 16px;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.list b{font-weight:800;color:var(--acc);flex:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.go{background:var(--acc);color:#fff;font-weight:800;flex:1}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+</style>
+<section id="detail"></section>
+
+<style>
+#player{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));z-index:5}
+#player.on{display:flex}
+.ptop{display:flex;justify-content:space-between;align-items:center;color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:12px 0 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;max-width:560px;margin:0 auto;width:100%}
+.stage .lbl{font-size:15px;color:var(--mute)}
+.stage h2{font-size:clamp(30px,8vw,44px)}
+.stage p{margin:0;color:var(--mute);max-width:42ch}
+.big{font-size:clamp(72px,24vw,128px);font-weight:800;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums}
+.stage.resting .big{color:var(--ok)}
+.pbtm{display:flex;gap:8px;max-width:560px;margin:0 auto;width:100%}
+.pbtm button{flex:1}
+</style>
+<div id="player" role="dialog" aria-label="Workout">
+ <div class="ptop"><span id="pstep"></span><button class="ghost" id="quit">Quit</button></div>
+ <div class="bar"><i id="pbar"></i></div>
+ <div class="stage" id="stage"><span class="lbl" id="plbl"></span><h2 id="pname"></h2><div class="big" id="pbig"></div><p id="ptip"></p></div>
+ <div class="pbtm"><button class="ghost" id="pause">Pause</button><button class="ghost" id="more" hidden>+20s</button><button class="go" id="next">Done</button></div>
+</div>
+<style>
+#move{margin-top:20px;border:1px solid var(--line);border-radius:18px;padding:4px 18px}
+#move summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+#move p{margin:0 0 10px;color:var(--mute)}
+#move input{font:inherit;flex:1 1 160px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+#move .row{margin-bottom:14px}
+</style>
+<details id="move"><summary>Move or back up progress</summary>
+<p>Your progress is saved on this phone only. Your code now:</p>
+<div class="row"><input id="code" readonly aria-label="Your progress code"><button class="ghost" id="copy">Copy</button></div>
+<p>Have a code? Type it here. It adds those days to your progress.</p>
+<div class="row"><input id="codein" aria-label="Code to load" placeholder="B1-4" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="go" id="load" style="flex:0 1 auto">Load</button></div>
+<p id="msg" role="status"></p></details>
+<p style="color:var(--mute);font-size:13px;margin-top:24px">Same plans as your old app. Stop if you feel pain, and check with a doctor before starting if you have back or health concerns.</p>
+</div>
+
+<script>
+{
+const P={"names":{"249":"Dumbbell Crunches","563":"Bent Knee Side Hip Raises Left","245":"Seated Abs Clockwise Circles","250":"Dumbbell Russian Twist","236":"Reverse Crunches With Leg Raised","165":"V Crunch","231":"Side Crunches Right","235":"One Down Two Ups","179":"Side Bridges Left","7":"Russian Twist","377":"Crunch Kicks","13":"Cross Arm Crunches","246":"Seated Abs Counterclockwise Circles","178":"Reclined Oblique Twist","169":"Clapping Crunches","33":"High Stepping","127":"Heel Touch","4":"Reverse Crunches","175":"Bent Leg Twist","247":"Dumbbell Side Bend Left","241":"Sit-Up Twist","167":"Standing Bicycle Crunches","48":"Butt Bridge","35":"Side Plank Left","232":"Crunches With Legs Raised","2":"Sit-Ups","230":"Side Crunches Left","234":"Oblique V-Ups Right","180":"Side Bridges Right","15":"Jumping Jacks","252":"Dumbbell Torture Tucks","243":"Cross Knee Plank","12":"Mountain Climber","510":"T Plank Right","8":"Bicycle Crunches","194":"V-Up","1":"Leg Raises","229":"X Man Crunch","240":"Lying Twist Stretch Right","253":"Dumbbell Bicycle Passes","177":"Dead Bug","509":"T Plank Left","228":"Heels To The Heavens","29":"Side Plank Right","239":"Lying Twist Stretch Left","168":"Swimmer And Superman","233":"Oblique V-Ups Left","242":"Alt V-Up","6":"Long Arm Crunches","541":"Leg In and Outs","144":"Child's Pose","562":"Bent Knee Side Hip Raises Right","237":"V-Hold","198":"Cobra Stretch","125":"Flutter Kicks","248":"Dumbbell Side Bend Right","124":"Crossover Crunch","3":"Plank","0":"Abdominal Crunches","469":"Kneeling Side Plank Right","468":"Kneeling Side Plank Left"},"L":{"b":[[["33",20,1],["15",30,1],["167",18,0],["0",10,0],["127",14,0],["3",20,1],["167",18,0],["0",10,0],["127",14,0],["3",20,1],["198",20,1]],[["33",20,1],["15",30,1],["2",4,0],["7",12,0],["377",10,0],["1",4,0],["2",4,0],["7",12,0],["377",10,0],["1",4,0],["198",20,1]],[["33",20,1],["15",30,1],["0",10,0],["178",10,0],["562",8,0],["563",8,0],["177",8,0],["0",10,0],["178",10,0],["562",8,0],["563",8,0],["177",8,0],["198",20,1]],[],[["33",20,1],["15",30,1],["2",6,0],["7",12,0],["127",14,0],["48",14,0],["124",6,0],["2",6,0],["7",12,0],["127",14,0],["48",14,0],["124",6,0],["198",30,1]],[["33",20,1],["15",30,1],["0",12,0],["377",10,0],["1",6,0],["178",12,0],["0",12,0],["377",10,0],["1",6,0],["178",12,0],["198",30,1]],[["33",20,1],["15",30,1],["167",18,0],["3",30,1],["562",8,0],["563",8,0],["177",8,0],["167",18,0],["3",30,1],["562",8,0],["563",8,0],["177",8,0],["198",30,1]],[],[["33",20,1],["15",30,1],["2",6,0],["7",14,0],["1",8,0],["178",12,0],["2",6,0],["7",14,0],["1",8,0],["178",12,0],["198",30,1]],[["33",20,1],["15",30,1],["377",12,0],["3",30,1],["48",14,0],["124",8,0],["377",12,0],["3",30,1],["48",14,0],["124",8,0],["198",30,1]],[["33",20,1],["15",30,1],["167",18,0],["0",12,0],["127",16,0],["562",10,0],["563",10,0],["177",10,0],["167",18,0],["0",12,0],["127",16,0],["562",10,0],["563",10,0],["177",10,0],["198",30,1]],[],[["33",20,1],["15",30,1],["167",24,0],["12",24,0],["0",14,0],["7",16,0],["562",10,0],["563",10,0],["167",24,0],["12",24,0],["0",14,0],["7",16,0],["562",10,0],["563",10,0],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["2",8,0],["7",18,0],["377",12,0],["48",16,0],["178",14,0],["124",12,0],["2",8,0],["7",18,0],["377",12,0],["48",16,0],["178",14,0],["124",12,0],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["12",26,0],["0",16,0],["127",20,0],["1",8,0],["3",25,1],["177",12,0],["12",26,0],["0",16,0],["127",20,0],["1",8,0],["3",25,1],["177",12,0],["509",3,0],["510",3,0],["198",30,1],["239",30,1],["240",30,1]],[],[["33",20,1],["15",30,1],["12",26,0],["2",9,0],["0",16,0],["48",18,0],["178",16,0],["124",12,0],["12",26,0],["2",9,0],["0",16,0],["48",18,0],["178",16,0],["124",12,0],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["167",26,0],["0",18,0],["7",18,0],["377",14,0],["1",9,0],["124",14,0],["167",26,0],["0",18,0],["7",18,0],["377",14,0],["1",9,0],["124",14,0],["469",20,1],["468",20,1],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["12",28,0],["2",10,0],["127",20,0],["3",30,1],["562",12,0],["563",12,0],["177",14,0],["12",28,0],["2",10,0],["127",20,0],["3",30,1],["562",12,0],["563",12,0],["177",14,0],["469",20,1],["468",20,1],["198",30,1],["239",30,1],["240",30,1]],[],[["33",20,1],["15",30,1],["0",18,0],["7",20,0],["1",10,0],["48",18,0],["562",14,0],["563",14,0],["177",14,0],["0",18,0],["7",20,0],["1",10,0],["48",18,0],["562",14,0],["563",14,0],["177",14,0],["469",20,1],["468",20,1],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["167",28,0],["12",28,0],["2",11,0],["1",11,0],["3",30,1],["562",16,0],["563",16,0],["167",28,0],["12",28,0],["2",11,0],["1",11,0],["3",30,1],["562",16,0],["563",16,0],["509",3,0],["510",3,0],["469",20,1],["468",20,1],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["12",30,0],["377",16,0],["127",22,0],["3",35,1],["48",20,0],["178",18,0],["124",14,0],["12",30,0],["377",16,0],["127",22,0],["3",35,1],["48",20,0],["178",18,0],["124",14,0],["469",20,1],["468",20,1],["198",30,1],["239",30,1],["240",30,1]],[],[["33",20,1],["15",30,1],["2",12,0],["0",20,0],["127",22,0],["48",20,0],["562",18,0],["563",18,0],["177",16,0],["2",12,0],["0",20,0],["127",22,0],["48",20,0],["562",18,0],["563",18,0],["177",16,0],["469",20,1],["468",20,1],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["167",30,0],["0",20,0],["7",22,0],["377",18,0],["1",12,0],["3",35,1],["177",18,0],["167",30,0],["0",20,0],["7",22,0],["377",18,0],["1",12,0],["3",35,1],["177",18,0],["509",4,0],["510",4,0],["469",30,1],["468",30,1],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["12",30,0],["2",13,0],["48",22,0],["178",20,0],["562",20,0],["563",20,0],["124",16,0],["12",30,0],["2",13,0],["48",22,0],["178",20,0],["562",20,0],["563",20,0],["124",16,0],["509",4,0],["510",4,0],["469",30,1],["468",30,1],["198",30,1],["239",30,1],["240",30,1]],[],[["33",20,1],["15",30,1],["167",30,0],["12",30,0],["377",20,0],["127",26,0],["3",35,1],["48",24,0],["124",16,0],["167",30,0],["12",30,0],["377",20,0],["127",26,0],["3",35,1],["48",24,0],["124",16,0],["509",5,0],["510",5,0],["469",30,1],["468",30,1],["198",30,1],["239",30,1],["240",30,1]],[["33",20,1],["15",30,1],["2",14,0],["0",22,0],["1",13,0],["3",40,1],["562",22,0],["563",22,0],["124",20,0],["2",14,0],["0",22,0],["1",13,0],["3",40,1],["562",22,0],["563",22,0],["124",20,0],["509",6,0],["510",6,0],["469",30,1],["468",30,1],["198",30,1],["239",30,1],["240",30,1]]],"i":[[["15",20,1],["377",20,1],["13",12,0],["127",14,0],["228",8,0],["541",8,0],["3",30,1],["377",20,1],["13",12,0],["127",14,0],["228",8,0],["541",8,0],["3",30,1],["198",20,1]],[["15",20,1],["377",20,1],["6",12,0],["169",12,0],["4",10,0],["168",10,0],["3",30,1],["377",20,1],["6",12,0],["169",12,0],["4",10,0],["168",10,0],["3",30,1],["198",20,1]],[["15",20,1],["7",14,0],["180",8,0],["179",8,0],["8",10,0],["236",10,0],["2",12,0],["3",30,1],["7",14,0],["180",8,0],["179",8,0],["8",10,0],["236",10,0],["2",12,0],["3",30,1],["198",20,1]],[],[["15",20,1],["6",14,0],["127",16,0],["541",10,0],["168",12,0],["178",10,0],["3",30,1],["175",20,1],["6",14,0],["127",16,0],["541",10,0],["168",12,0],["178",10,0],["3",30,1],["198",30,1]],[["15",20,1],["13",14,0],["228",8,0],["169",12,0],["4",12,0],["2",12,0],["3",30,1],["13",14,0],["228",8,0],["169",12,0],["4",12,0],["2",12,0],["3",30,1],["198",30,1]],[["15",30,1],["377",20,1],["7",14,0],["180",8,0],["179",8,0],["8",12,0],["236",10,0],["3",30,1],["377",20,1],["7",14,0],["180",8,0],["179",8,0],["8",12,0],["236",10,0],["3",30,1],["198",30,1]],[],[["15",20,1],["377",22,1],["127",16,0],["228",10,0],["541",12,0],["178",12,0],["3",30,1],["377",22,1],["127",16,0],["228",10,0],["541",12,0],["178",12,0],["3",30,1],["198",30,1]],[["15",30,1],["7",16,0],["169",14,0],["4",14,0],["168",14,0],["2",12,0],["3",30,1],["7",20,0],["169",14,0],["4",14,0],["168",14,0],["2",12,0],["3",30,1],["198",30,1]],[["15",30,1],["6",14,0],["13",14,0],["180",10,0],["179",10,0],["8",12,0],["3",30,1],["175",20,1],["13",15,0],["541",12,0],["180",10,0],["179",10,0],["8",12,0],["3",30,1],["198",30,1]],[],[["15",30,1],["13",16,0],["7",22,0],["12",28,0],["541",13,0],["180",10,0],["179",10,0],["236",10,0],["3",30,1],["13",16,0],["7",22,0],["12",28,0],["541",13,0],["180",10,0],["179",10,0],["236",10,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["377",25,1],["7",24,0],["228",12,0],["168",14,0],["8",12,0],["2",10,0],["3",30,1],["175",25,1],["377",25,1],["7",24,0],["228",12,0],["168",14,0],["8",12,0],["2",10,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["377",25,1],["13",16,0],["12",30,0],["127",20,0],["228",12,0],["541",13,0],["169",14,0],["194",6,0],["3",30,1],["377",25,1],["13",16,0],["12",30,0],["127",20,0],["228",12,0],["541",13,0],["169",14,0],["194",6,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[],[["15",30,1],["6",16,0],["12",30,0],["168",16,0],["8",14,0],["236",12,0],["3",30,1],["175",25,1],["6",16,0],["12",30,0],["168",16,0],["8",14,0],["236",12,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["7",24,0],["228",14,0],["541",14,0],["4",16,0],["180",11,0],["179",11,0],["8",14,0],["2",12,0],["3",30,1],["7",24,0],["228",14,0],["541",14,0],["4",16,0],["180",11,0],["179",11,0],["8",14,0],["2",12,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["377",30,1],["7",24,0],["12",30,0],["169",16,0],["236",14,0],["178",16,0],["2",14,0],["194",6,0],["3",30,1],["377",30,1],["7",24,0],["12",30,0],["169",16,0],["236",14,0],["178",16,0],["2",14,0],["194",6,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[],[["15",30,1],["377",30,1],["6",18,0],["7",26,0],["541",15,0],["4",18,0],["180",14,0],["179",14,0],["168",18,0],["3",30,1],["175",25,1],["377",30,1],["6",18,0],["7",26,0],["541",15,0],["4",18,0],["180",14,0],["179",14,0],["168",18,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["377",30,1],["12",32,0],["127",20,0],["169",16,0],["8",14,0],["236",16,0],["178",18,0],["2",16,0],["194",6,0],["3",30,1],["175",25,1],["377",30,1],["12",32,0],["127",20,0],["169",16,0],["8",14,0],["236",16,0],["178",18,0],["2",16,0],["194",6,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["13",18,0],["7",26,0],["12",32,0],["228",15,0],["541",16,0],["4",18,0],["168",18,0],["8",14,0],["3",30,1],["13",18,0],["7",26,0],["12",32,0],["228",15,0],["541",16,0],["4",18,0],["168",18,0],["8",14,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[],[["15",30,1],["6",20,0],["7",26,0],["541",16,0],["169",18,0],["180",16,0],["179",16,0],["168",20,0],["2",16,0],["3",30,1],["175",30,1],["6",20,0],["7",26,0],["541",16,0],["169",18,0],["180",16,0],["179",16,0],["168",20,0],["2",16,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["13",22,0],["7",28,0],["228",16,0],["541",17,0],["4",20,0],["236",18,0],["178",20,0],["194",8,0],["3",30,1],["175",30,1],["13",22,0],["7",28,0],["228",16,0],["541",17,0],["4",20,0],["236",18,0],["178",20,0],["194",8,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["12",32,0],["127",24,0],["541",18,0],["169",20,0],["180",20,0],["179",20,0],["8",16,0],["2",18,0],["3",30,1],["12",32,0],["127",24,0],["541",18,0],["169",20,0],["180",20,0],["179",20,0],["8",16,0],["2",18,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[],[["15",30,1],["377",30,1],["7",28,0],["12",34,0],["169",20,0],["8",16,0],["236",20,0],["2",18,0],["3",30,1],["175",30,1],["377",30,1],["7",28,0],["12",34,0],["169",20,0],["8",16,0],["236",20,0],["2",18,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]],[["15",30,1],["13",22,0],["12",34,0],["127",26,0],["228",20,0],["168",20,0],["8",20,0],["2",20,0],["194",10,0],["3",30,1],["175",30,1],["13",22,0],["12",34,0],["127",26,0],["228",20,0],["168",20,0],["8",20,0],["2",20,0],["194",10,0],["3",30,1],["198",30,1],["239",30,1],["240",30,1]]],"a":[[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["12",16,1],["242",12,0],["229",12,0],["228",12,0],["230",12,0],["231",12,0],["250",14,0],["3",50,1],["12",16,1],["242",12,0],["229",12,0],["228",12,0],["230",12,0],["231",12,0],["250",14,0],["35",30,1],["29",30,1],["198",30,1],["144",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["13",20,0],["232",12,0],["169",20,0],["233",12,0],["234",12,0],["243",20,0],["3",50,1],["13",20,0],["232",12,0],["169",20,0],["233",12,0],["234",12,0],["243",20,0],["35",30,1],["29",30,1],["198",30,1],["144",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["245",10,0],["246",10,0],["194",16,0],["235",10,0],["237",20,1],["247",10,0],["248",10,0],["3",50,1],["245",10,0],["246",10,0],["194",16,0],["235",10,0],["237",20,1],["247",10,0],["248",10,0],["35",30,1],["29",30,1],["198",30,1],["144",30,1]],[],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["12",16,1],["228",14,0],["230",14,0],["231",14,0],["541",30,1],["250",16,0],["249",12,0],["3",50,1],["12",16,1],["228",14,0],["230",14,0],["231",14,0],["541",30,1],["250",16,0],["249",12,0],["35",40,1],["29",40,1],["198",30,1],["144",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["13",22,0],["229",14,0],["169",22,0],["245",10,0],["246",10,0],["194",16,0],["241",14,0],["3",50,1],["13",22,0],["229",14,0],["169",22,0],["245",10,0],["246",10,0],["194",16,0],["241",14,0],["35",40,1],["29",40,1],["198",30,1],["144",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["242",14,0],["232",14,0],["233",14,0],["234",14,0],["243",20,0],["252",16,0],["247",12,0],["248",12,0],["3",50,1],["242",14,0],["232",14,0],["233",14,0],["234",14,0],["243",20,0],["252",16,0],["247",12,0],["248",12,0],["35",40,1],["29",40,1],["198",30,1],["144",30,1]],[],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["12",16,1],["169",24,0],["245",12,0],["246",12,0],["541",30,1],["236",18,0],["3",50,1],["12",16,1],["169",24,0],["245",12,0],["246",12,0],["541",30,1],["236",18,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["229",14,0],["228",16,0],["232",14,0],["235",10,0],["241",16,0],["3",50,1],["229",14,0],["228",16,0],["232",14,0],["235",10,0],["241",16,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["13",24,0],["230",16,0],["231",16,0],["243",20,0],["250",18,0],["252",22,0],["253",14,0],["3",50,1],["13",24,0],["230",16,0],["231",16,0],["243",20,0],["250",18,0],["252",22,0],["253",14,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1]],[],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["12",40,1],["242",16,0],["232",16,0],["233",18,0],["234",18,0],["194",20,0],["235",12,0],["241",24,0],["3",50,1],["12",40,1],["242",16,0],["232",16,0],["233",18,0],["234",18,0],["194",20,0],["235",12,0],["241",24,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["13",26,0],["242",18,0],["169",26,0],["541",30,1],["243",26,0],["235",12,0],["237",20,1],["250",26,0],["3",50,1],["13",26,0],["242",18,0],["169",26,0],["541",30,1],["243",26,0],["235",12,0],["237",20,1],["250",26,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["12",40,1],["13",28,0],["229",20,0],["245",15,0],["246",15,0],["250",28,0],["249",15,0],["3",50,1],["12",40,1],["13",28,0],["229",20,0],["245",15,0],["246",15,0],["250",28,0],["249",15,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["228",20,0],["169",28,0],["245",16,0],["246",16,0],["194",20,0],["235",14,0],["249",15,0],["253",16,0],["3",55,1],["228",20,0],["169",28,0],["245",16,0],["246",16,0],["194",20,0],["235",14,0],["249",15,0],["253",16,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["242",20,0],["229",22,0],["230",22,0],["231",22,0],["243",30,0],["194",22,0],["237",20,1],["252",20,0],["3",55,1],["242",20,0],["229",22,0],["230",22,0],["231",22,0],["243",30,0],["194",22,0],["237",20,1],["252",20,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["229",22,0],["232",18,0],["233",20,0],["234",20,0],["541",30,1],["241",26,0],["247",18,0],["248",18,0],["3",55,1],["229",22,0],["232",18,0],["233",20,0],["234",20,0],["541",30,1],["241",26,0],["247",18,0],["248",18,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["12",40,1],["13",30,0],["242",20,0],["245",16,0],["246",16,0],["235",18,0],["241",26,0],["252",20,0],["3",55,1],["12",40,1],["13",30,0],["242",20,0],["245",16,0],["246",16,0],["235",18,0],["241",26,0],["252",20,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["13",32,0],["230",22,0],["231",22,0],["169",30,0],["250",30,0],["249",16,0],["247",20,0],["248",20,0],["3",55,1],["13",32,0],["230",22,0],["231",22,0],["169",30,0],["250",30,0],["249",16,0],["247",20,0],["248",20,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["12",45,1],["232",20,0],["245",18,0],["246",18,0],["541",30,1],["243",32,0],["194",22,0],["241",28,0],["253",18,0],["3",55,1],["12",45,1],["232",20,0],["245",18,0],["246",18,0],["541",30,1],["243",32,0],["194",22,0],["241",28,0],["253",18,0],["35",50,1],["29",50,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["242",22,0],["169",32,0],["233",20,0],["234",20,0],["194",24,0],["237",20,1],["252",22,0],["249",18,0],["253",18,0],["3",60,1],["242",22,0],["169",32,0],["233",20,0],["234",20,0],["194",24,0],["237",20,1],["252",22,0],["249",18,0],["253",18,0],["35",60,1],["29",60,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["13",30,0],["232",22,0],["245",16,0],["246",16,0],["194",22,0],["235",18,0],["241",30,0],["252",22,0],["253",20,0],["3",60,1],["13",30,0],["232",22,0],["245",16,0],["246",16,0],["194",22,0],["235",18,0],["241",30,0],["252",22,0],["253",20,0],["35",60,1],["29",60,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["242",22,0],["232",24,0],["169",32,0],["541",30,1],["235",20,0],["250",32,0],["247",22,0],["248",22,0],["3",60,1],["242",22,0],["232",24,0],["169",32,0],["541",30,1],["235",20,0],["250",32,0],["247",22,0],["248",22,0],["35",60,1],["29",60,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["242",24,0],["232",25,0],["245",20,0],["246",20,0],["194",25,0],["235",20,0],["241",30,0],["252",24,0],["253",20,0],["3",60,1],["242",24,0],["232",25,0],["245",20,0],["246",20,0],["194",25,0],["235",20,0],["241",30,0],["252",24,0],["253",20,0],["35",60,1],["29",60,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]],[["175",6,0],["4",8,0],["165",10,0],["125",40,1],["127",30,0],["229",24,0],["233",20,0],["234",20,0],["541",30,1],["243",32,0],["241",30,0],["250",34,0],["249",16,0],["253",20,0],["3",60,1],["229",24,0],["233",20,0],["234",20,0],["541",30,1],["243",32,0],["241",30,0],["250",34,0],["249",16,0],["253",20,0],["35",60,1],["29",60,1],["198",30,1],["144",30,1],["239",30,1],["240",30,1]]]}};
+const LV=[['b','Level 1','Beginner'],['i','Level 2','Intermediate'],['a','Level 3','Advanced']].filter(x=>P.L[x[0]]);
+const nm=id=>P.names[id]||('Exercise '+id);
+const mk=l=>l.map((x,i)=>x.length?{d:i+1,items:x.map(([id,v,s])=>({id,v,s:!!s}))}:{d:i+1,rest:true});
+const DAYS={};for(const[k]of LV)DAYS[k]=mk(P.L[k]);
+let lv='b';try{lv=localStorage.getItem('abs30_lv')||'b'}catch(e){}if(!DAYS[lv])lv='b';
+let days=DAYS[lv];
+const REST=15;
+const DONE={};for(const[k]of LV){let a=[];try{a=JSON.parse(localStorage.getItem(k==='b'?'abs30':'abs30_'+k)||'[]')}catch(e){}DONE[k]=new Set(a)}
+let done=DONE[lv],sel=null;
+const $=id=>document.getElementById(id);
+const nextDay=()=>{for(const x of days)if(!done.has(x.d))return x.d;return null};
+
+function save(){
+ for(const[k]of LV)try{localStorage.setItem(k==='b'?'abs30':'abs30_'+k,JSON.stringify([...DONE[k]]))}catch(e){}
+}
+function setLv(k){lv=k;days=DAYS[k];done=DONE[k];sel=null;try{localStorage.setItem('abs30_lv',k)}catch(e){}render()}
+function render(){
+ const nd=nextDay();
+ $('lvs').innerHTML=LV.map(([k,t,l])=>`<button class="lvb${k===lv?' on':''}" data-k="${k}" aria-pressed="${k===lv}"><b>${t}</b><small>${l}</small></button>`).join('');
+ $('grid').innerHTML=days.map(x=>`<button class="day${done.has(x.d)?' done':''}${x.d===nd?' next':''}${x.rest?' rest':''}" data-d="${x.d}" aria-label="Day ${x.d}${x.rest?' rest':''}${done.has(x.d)?' done':''}">${x.d}${x.rest?'<small>rest</small>':''}</button>`).join('');
+ const n=done.size,p=n/30*100;
+ $('ring').textContent=n+'/30';
+ $('ring').style.background=`conic-gradient(var(--acc) ${p}%,var(--line) 0)`;
+ $('ring').style.boxShadow='inset 0 0 0 8px transparent';
+ $('ring').innerHTML=`<span style="background:var(--bg);width:60px;height:60px;border-radius:50%;display:grid;place-items:center">${n}/30</span>`;
+ $('sub').textContent=nd?`Next up: day ${nd}`:'Challenge complete!';
+ showDay(sel||nd||30);$('code').value=toCode();
+}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function showDay(d){
+ sel=d;const x=days[d-1],isDone=done.has(d);
+ if(x.rest){$('detail').innerHTML=`<h2>Day ${d} · Rest</h2><p class="meta">Recovery day. A short walk or stretch is plenty.</p><div class="row"><button class="go" id="mark">${isDone?'Mark not done':'Mark rest day done'}</button></div>`;}
+ else{
+  const mins=Math.max(1,Math.round(x.items.reduce((a,i)=>a+(i.s?i.v:i.v*3)+REST,0)/60));
+  $('detail').innerHTML=`<h2>Day ${d}</h2><p class="meta">${x.items.length} exercises · about ${mins} min${isDone?' · completed':''}</p><ul class="list">${x.items.map(i=>`<li><span>${nm(i.id)}</span><b>${i.s?fmt(i.v):'× '+i.v}</b></li>`).join('')}</ul><div class="row"><button class="go" id="start">${isDone?'Do it again':'Start workout'}</button><button class="ghost" id="mark">${isDone?'Mark not done':'Mark done'}</button></div>`;
+ }
+}
+$('lvs').addEventListener('click',e=>{const b=e.target.closest('.lvb');if(b&&b.dataset.k!==lv)setLv(b.dataset.k)});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.day');if(b){showDay(+b.dataset.d);$('detail').scrollIntoView({behavior:'smooth',block:'nearest'})}});
+$('detail').addEventListener('click',e=>{
+ if(e.target.id==='mark'){done.has(sel)?done.delete(sel):done.add(sel);save();render()}
+ if(e.target.id==='start')start(days[sel-1]);
+});
+
+// progress code: B = Beginner, I = Intermediate, A = Advanced, e.g. "B1-4,6 I1"
+function toCode(){
+ const out=[];
+ for(const[k]of LV){
+  const a=[...DONE[k]].sort((x,y)=>x-y),p=[];
+  for(let i=0;i<a.length;){let j=i;while(a[j+1]===a[j]+1)j++;p.push(i===j?a[i]:a[i]+'-'+a[j]);i=j+1}
+  if(p.length)out.push(k.toUpperCase()+p.join(','));
+ }
+ return out.join(' ')||'No days done yet';
+}
+function fromCode(t){
+ const o={};
+ for(const w of t.toLowerCase().replace(/\s*([,-])\s*/g,'$1').trim().split(/\s+/)){
+  const m=/^([bia])(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)$/.exec(w);if(!m)return null;
+  for(const r of m[2].split(',')){const[x,y=x]=r.split('-').map(Number);if(x<1||y>30||x>y)return null;for(let d=x;d<=y;d++)(o[m[1]]=o[m[1]]||[]).push(d)}
+ }
+ return o;
+}
+$('load').addEventListener('click',()=>{
+ const o=fromCode($('codein').value);
+ if(!o){$('msg').textContent='That code does not look right. Example: B1-4';return}
+ for(const k in o)o[k].forEach(d=>DONE[k].add(d));
+ save();sel=null;render();$('codein').value='';$('msg').textContent='Done. Your days are added.';
+});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('code').value);$('msg').textContent='Copied.'}catch(e){$('code').select();$('msg').textContent='Press and hold the code to copy it.'}});
+
+// keep the screen on during a workout
+let wake=null;
+const playing=()=>$('player').classList.contains('on');
+async function awake(){try{if(playing()&&(!wake||wake.released))wake=await navigator.wakeLock.request('screen');if(!playing())asleep()}catch(e){}}
+function asleep(){if(wake){wake.release().catch(()=>{});wake=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){awake();if(ac&&ac.state!=='running')ac.resume().catch(()=>{})}});
+
+// player
+let steps=[],si=0,left=0,timer=null,paused=false,ac=null;
+function beep(f=880,ms=150){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.15;o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
+function start(x){
+ steps=[];
+ x.items.forEach((it,j)=>{steps.push(it);if(j<x.items.length-1)steps.push({rest:true})});
+ si=0;paused=false;$('player').classList.add('on');awake();beep(660);run();
+}
+function run(){
+ clearInterval(timer);
+ if(si>=steps.length)return finish();
+ const s=steps[si],ex=steps.filter(z=>!z.rest),pos=steps.slice(0,si+1).filter(z=>!z.rest).length;
+ $('pbar').style.width=(si/steps.length*100)+'%';
+ $('stage').classList.toggle('resting',!!s.rest);
+ $('pause').textContent='Pause';paused=false;$('more').hidden=true;
+ if(s.rest){
+  const nx=steps[si+1];
+  $('pstep').textContent='Rest';$('plbl').textContent='Next: '+nm(nx.id);$('pname').textContent='Rest';$('ptip').textContent='Breathe. Shake it out.';
+  left=REST;$('more').hidden=false;$('next').textContent='Skip';$('pause').style.visibility='visible';tick();timer=setInterval(tick,1000);
+ }else{
+    $('pstep').textContent=`Exercise ${pos} of ${ex.length}`;
+  $('plbl').textContent=s.s?'Hold / keep going':'Reps';$('pname').textContent=nm(s.id);$('ptip').textContent=s.s?'':'Tap Done when you finish your reps.';
+  if(s.s){left=s.v;$('next').textContent='Skip';$('pause').style.visibility='visible';tick();timer=setInterval(tick,1000)}
+  else{$('pbig').textContent='× '+s.v;$('next').textContent='Done';$('pause').style.visibility='hidden'}
+ }
+}
+function tick(){
+ $('pbig').textContent=left;
+ if(paused)return;
+ if(left<=3&&left>0)beep(520,90);
+ if(left<=0){beep(990,250);si++;run();return}
+ left--;
+}
+function finish(){
+ clearInterval(timer);$('more').hidden=true;$('pbar').style.width='100%';
+ done.add(sel);save();
+ $('stage').classList.remove('resting');$('pstep').textContent='Finished';$('plbl').textContent='Day '+sel;$('pname').textContent='Workout complete';$('pbig').textContent='✓';$('ptip').textContent='Nice work. See you tomorrow.';
+ $('pause').style.visibility='hidden';$('next').textContent='Close';si=steps.length+1;beep(880);setTimeout(()=>beep(1320),180);
+}
+$('next').addEventListener('click',()=>{if(si>steps.length){close();return}beep(760,80);si++;run()});
+$('more').addEventListener('click',()=>{left+=20;$('pbig').textContent=left});
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
+function close(){clearInterval(timer);$('player').classList.remove('on');asleep();sel=nextDay()||sel;render()}
+$('quit').addEventListener('click',close);
+
+render();
+
+// works offline; ask the browser not to clear progress
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+}
+</script>
+</body></html>
