@@ -98,15 +98,13 @@ header p{margin:4px 0 0;color:var(--mute)}
 
 <style>
 #lib h1{font-size:clamp(32px,8vw,44px);margin-bottom:14px}
-#lib h2{font-size:22px;margin:24px 0 4px}
-#lib p{margin:0 0 12px;color:var(--mute)}
+#lib h2{font-size:22px;margin:24px 0 10px}
 #find{font:inherit;width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
 #find:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:600px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cards button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:8px 8px 12px;font-size:15px;line-height:1.25;display:flex;flex-direction:column;align-items:center}
 .cards canvas{width:100%;height:104px;margin-bottom:6px}
-.cards small{color:var(--mute);font-size:13px;margin-top:4px}
 #tabs{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{flex:0 1 240px;background:none;color:var(--mute);border-radius:0;min-height:60px;font-weight:800;border-top:3px solid transparent}
 #tabs button:focus-visible{outline-offset:-4px}
@@ -119,7 +117,6 @@ header p{margin:4px 0 0;color:var(--mute)}
 <div class="wrap" id="lib" hidden>
 <h1>Exercises</h1>
 <input id="find" type="search" placeholder="Search" aria-label="Search exercises" autocomplete="off">
-<section id="chk"><h2>Please check these 5</h2><p>I guessed how these are done. Tell me if one is wrong.</p><div class="cards" id="chkl"></div></section>
 <h2 id="cnt"></h2><div class="cards" id="alll"></div>
 </div>
 <nav id="tabs" aria-label="Main"><button id="tabw" aria-current="page">Workouts</button><button id="tabx">Exercises</button></nav>
@@ -208,7 +205,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // exercises tab: every exercise with its animation
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-const GUESS={235:'Both legs down, then up one by one',169:'Lift one knee, clap under it',178:'Lean back, turn side to side',236:'Straight legs, then knees to chest',252:'Arms and knees come together'};
 const cards=new Map();let shown=null;
 const levels=id=>LV.filter(([k])=>DAYS[k].some(x=>x.items&&x.items.some(i=>i.id===id))).map(x=>x[2]).join(', ');
 const cardWatch=new IntersectionObserver(es=>{for(const e of es){ // only cards on screen move
@@ -216,13 +212,12 @@ const cardWatch=new IntersectionObserver(es=>{for(const e of es){ // only cards 
  if(!e.isIntersecting){if(a)a.stop();cards.delete(c)}
  else if(!a&&window.AbMoves)cards.set(c,AbMoves.play(c,c.dataset.m,{still:calm()}));
 }},{rootMargin:'80px'});
-const card=(id,note)=>`<button data-id="${id}"><canvas data-m="${id}" aria-hidden="true"></canvas>${nm(id)}${note?`<small>${note}</small>`:''}</button>`;
+const card=id=>`<button data-id="${id}"><canvas data-m="${id}" aria-hidden="true"></canvas>${nm(id)}</button>`;
 const ALL=Object.keys(P.names).sort((a,b)=>nm(a).localeCompare(nm(b)));
 function list(){
  cardWatch.disconnect();for(const a of cards.values())a.stop();cards.clear();
  const q=$('find').value.toLowerCase().replace(/[^a-z0-9]/g,''),hit=ALL.filter(i=>nm(i).toLowerCase().replace(/[^a-z0-9]/g,'').includes(q));
- $('chk').hidden=!!q;$('chkl').innerHTML=q?'':Object.keys(GUESS).map(i=>card(i,GUESS[i])).join('');
- $('cnt').textContent=q?(hit.length?hit.length+' found':'Nothing found'):'All '+ALL.length+' exercises';$('alll').innerHTML=hit.map(i=>card(i)).join('');
+ $('cnt').textContent=q?(hit.length?hit.length+' found':'Nothing found'):'All '+ALL.length+' exercises';$('alll').innerHTML=hit.map(card).join('');
  for(const c of document.querySelectorAll('#lib canvas'))cardWatch.observe(c);
 }
 const scrolls={};
@@ -236,7 +231,7 @@ $('tabw').addEventListener('click',()=>tab(false));$('tabx').addEventListener('c
 $('find').addEventListener('input',list);
 $('lib').addEventListener('click',e=>{
  const b=e.target.closest('.cards button');if(!b)return;const id=b.dataset.id;
- $('sname').textContent=nm(id);$('slv').textContent=(GUESS[id]?GUESS[id]+'. ':'')+'Used in: '+levels(id);$('smove').setAttribute('aria-label',nm(id)+' animation');
+ $('sname').textContent=nm(id);$('slv').textContent='Used in: '+levels(id);$('smove').setAttribute('aria-label',nm(id)+' animation');
  $('show').showModal();if(window.AbMoves)shown=AbMoves.play($('smove'),id,{still:calm()});
 });
 $('smove').addEventListener('click',()=>{if(shown)shown.playing?shown.pause():shown.resume()});

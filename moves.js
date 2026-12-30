@@ -201,15 +201,20 @@
   M[4] = { name: 'Reverse Crunches', sec: 3, cam: LIE, pose(p) {
     const k = rep(p), b = hipLift([-4 * k, 10 + 14 * k, 0], k); return legs(b, s => mixLeg([[42, 7, s * 8], [-.2, 1, 0], [1, -.1, 0]], [[8, 62, s * 8], [-1, .4, 0], [.6, 1, 0]], k));
   } };
-  M[236] = { name: 'Reverse Crunches With Leg Raised', sec: 3.2, cam: LIE, pose(p) {
-    const k = rep(p), b = hipLift([-4 * k, 10 + 14 * k, 0], k); return legs(b, s => mixLeg(straight(b, s, 14), [[8, 62, s * 8], [-1, .4, 0], [.6, 1, 0]], k));
+  const seg = (p, a, z) => ease(min(1, max(0, (p - a) / (z - a)))); // 0 -> 1 between a and z
+  // knees up until the thighs are upright, then straighten the legs and lift the hips
+  M[236] = { name: 'Reverse Crunches With Leg Raised', sec: 4.4, cam: LIE, pose(p) {
+    const k = seg(p, .02, .24) - seg(p, .8, .98), up = seg(p, .3, .5) - seg(p, .6, .78), b = hipLift([-6 * up, 10 + 18 * up, 0], up);
+    legs(b, s => mixLeg(mixLeg(straight(b, s, 4), table(s), k), (l => [l[0], l[1], [-.9, .5, 0]])(straight(b, s, 88)), up));
+    return arms(b, s => [[-1, 3, s * 11], [0, .1, s]]);
   } };
   M[228] = { name: 'Heels To The Heavens', sec: 2.6, cam: LIE, pose(p) {
     const k = rep(p), b = hipLift([-6 * k, 10 + 18 * k, 0], k); return legs(b, s => { const l = straight(b, s, 88); l[2] = [-.9, .5, 0]; return l; });
   } };
-  M[235] = { name: 'One Down Two Ups', sec: 4.6, cam: LIE, pose(p) {
-    const b = trunk([0, 10, 0], 0, 0), seg = (a, z) => ease(min(1, max(0, (p - a) / (z - a)))), d = seg(.05, .35);
-    legs(b, s => straight(b, s, 86 - 78 * (d - (s > 0 ? seg(.42, .66) : seg(.68, .92))))); return sideArms(b);
+  // lower one leg; raise it and lift the hips; then the other leg
+  M[235] = { name: 'One Down Two Ups', sec: 6.4, cam: LIE, pose(p) {
+    const q = (p * 2) % 1, side = p < .5 ? 1 : -1, down = seg(q, .02, .32) - seg(q, .38, .66), up = seg(q, .46, .7) - seg(q, .8, .98);
+    const b = hipLift([-6 * up, 10 + 18 * up, 0], up); return legs(b, s => straight(b, s, 88 - (s === side ? 81 * down : 0)));
   } };
 
   /* sitting and V shapes */
