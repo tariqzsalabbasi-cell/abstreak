@@ -21,6 +21,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;p
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 [hidden]{display:none!important}
+#home{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="wrap" id="home">
@@ -30,7 +31,7 @@ header h1{font-size:clamp(32px,8vw,44px)}
 header p{margin:4px 0 0;color:var(--mute)}
 .ring{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.day{aspect-ratio:1;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0;display:grid;place-items:center;font-weight:800;font-size:18px;position:relative}
+.day{min-height:0;height:clamp(42px,min((100vw - 64px)/5,(100dvh - 312px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/6),110px);background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0;display:grid;place-items:center;font-weight:800;font-size:18px;position:relative}
 .day small{position:absolute;bottom:4px;font-size:11px;font-weight:500;color:var(--mute)}
 .day.done{background:var(--ok);border-color:var(--ok);color:#fff}.day.done small{color:#e6fff0}
 .day.next{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
@@ -38,26 +39,30 @@ header p{margin:4px 0 0;color:var(--mute)}
 </style>
 <header><div><h1>AbStreak</h1><p id="sub">Tap a day to start.</p></div><div class="ring" id="ring">0/30</div></header>
 <style>
-#lvs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}
-.lvb{flex:1 0 140px;background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:start;padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+#lvs{display:flex;gap:8px;margin-bottom:14px}
+.lvb{flex:1 1 0;background:var(--card);color:var(--ink);border:2px solid var(--line);text-align:start;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .lvb b{font-weight:800}.lvb small{color:var(--mute);font-size:13px}
 .lvb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 </style>
 <div id="lvs" role="group" aria-label="Level"></div>
 <div class="grid" id="grid"></div>
+</div>
 
 <style>
-#detail{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
-#detail h2{font-size:28px}
-.meta{color:var(--mute);margin:4px 0 12px}
-.list{list-style:none;margin:0 0 16px;padding:0}
-.list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+#dtop{position:sticky;top:0;z-index:1;background:var(--bg);margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
+#day{padding-top:0}
+#dtop h2{font-size:28px;outline:none}
+.dhead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.dhead .ghost{flex:none}
+.meta{color:var(--mute);margin:2px 0 0;font-size:15px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .list b{font-weight:800;color:var(--acc);flex:none}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .go{background:var(--acc);color:#fff;font-weight:800;flex:1}
 .ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 </style>
-<section id="detail"></section>
+<div class="wrap" id="day" hidden></div>
 
 <style>
 #player{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));z-index:5}
@@ -80,6 +85,9 @@ header p{margin:4px 0 0;color:var(--mute)}
  <div class="stage" id="stage"><canvas class="move" id="pmove" role="img" hidden></canvas><span class="lbl" id="plbl"></span><h2 id="pname"></h2><div class="big" id="pbig"></div><p id="ptip"></p></div>
  <div class="pbtm"><button class="ghost" id="pause">Pause</button><button class="ghost" id="more" hidden>+20s</button><button class="go" id="next">Done</button></div>
 </div>
+
+<div class="wrap" id="set" hidden>
+<h1>Settings</h1>
 <style>
 #move{margin-top:20px;border:1px solid var(--line);border-radius:18px;padding:4px 18px}
 #move summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
@@ -113,7 +121,7 @@ header p{margin:4px 0 0;color:var(--mute)}
 </div>
 
 <style>
-#lib h1{font-size:clamp(32px,8vw,44px);margin-bottom:14px}
+#lib h1,#set h1{font-size:clamp(32px,8vw,44px);margin-bottom:14px}
 #lib h2{font-size:22px;margin:24px 0 10px}
 #find{font:inherit;width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
 #find:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -135,7 +143,7 @@ header p{margin:4px 0 0;color:var(--mute)}
 <input id="find" type="search" placeholder="Search" aria-label="Search exercises" autocomplete="off">
 <h2 id="cnt"></h2><div class="cards" id="alll"></div>
 </div>
-<nav id="tabs" aria-label="Main"><button id="tabw" aria-current="page">Workouts</button><button id="tabx">Exercises</button></nav>
+<nav id="tabs" aria-label="Main"><button id="tabw" aria-current="page">Workouts</button><button id="tabx">Exercises</button><button id="tabg">Settings</button></nav>
 <dialog id="show" aria-labelledby="sname"><canvas id="smove" role="img"></canvas><h2 id="sname"></h2><p id="slv"></p><button class="go" id="sclose">Close</button></dialog>
 
 <script src="moves.js"></script>
@@ -169,21 +177,50 @@ function render(){
  $('ring').style.boxShadow='inset 0 0 0 8px transparent';
  $('ring').innerHTML=`<span style="background:var(--bg);width:60px;height:60px;border-radius:50%;display:grid;place-items:center">${n}/30</span>`;
  $('sub').textContent=nd?`Next up: day ${nd}`:'Challenge complete!';
- showDay(sel||nd||30);$('code').value=toCode();
+ if(view==='day')showDay(sel);$('code').value=toCode();
 }
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showDay(d){
  sel=d;const x=days[d-1],isDone=done.has(d);
- if(x.rest){$('detail').innerHTML=`<h2>Day ${d} · Rest</h2><p class="meta">Recovery day. A short walk or stretch is plenty.</p><div class="row"><button class="go" id="mark">${isDone?'Mark not done':'Mark rest day done'}</button></div>`;}
- else{
-  const mins=Math.max(1,Math.round(x.items.reduce((a,i)=>a+(i.s?i.v:i.v*3)+REST,0)/60));
-  $('detail').innerHTML=`<h2>Day ${d}</h2><p class="meta">${x.items.length} exercises · about ${mins} min${isDone?' · completed':''}</p><ul class="list">${x.items.map(i=>`<li><span>${nm(i.id)}</span><b>${i.s?fmt(i.v):'× '+i.v}</b></li>`).join('')}</ul><div class="row"><button class="go" id="start">${isDone?'Do it again':'Start workout'}</button><button class="ghost" id="mark">${isDone?'Mark not done':'Mark done'}</button></div>`;
- }
+ const mins=x.rest?0:Math.max(1,Math.round(x.items.reduce((a,i)=>a+(i.s?i.v:i.v*3)+REST,0)/60));
+ const top=(meta,btns)=>`<div id="dtop"><div class="dhead"><button class="ghost" id="back">Back</button><div><h2 tabindex="-1">Day ${d}${x.rest?' · Rest':''}</h2><p class="meta">${meta}</p></div></div><div class="row">${btns}</div></div>`;
+ $('day').innerHTML=x.rest?top(isDone?'Completed':'Recovery day',`<button class="go" id="mark">${isDone?'Mark not done':'Mark rest day done'}</button>`)+'<p>A short walk or stretch is plenty.</p>'
+  :top(`${x.items.length} exercises · about ${mins} min${isDone?' · completed':''}`,`<button class="go" id="start">${isDone?'Do it again':'Start workout'}</button><button class="ghost" id="mark">${isDone?'Mark not done':'Mark done'}</button>`)
+  +`<ul class="list">${x.items.map(i=>`<li><span>${nm(i.id)}</span><b>${i.s?fmt(i.v):'× '+i.v}</b></li>`).join('')}</ul>`;
 }
+// pages. The phone's back button goes workout > day > all days; depth = how far in we are.
+const PAGES={w:'home',day:'day',x:'lib',set:'set'},TABS={w:'tabw',day:'tabw',x:'tabx',set:'tabg'},scrolls={};
+let view='w',depth=0;
+function go(v){
+ scrolls[view]=scrollY;view=v;
+ for(const k in PAGES)$(PAGES[k]).hidden=k!==v;
+ for(const b of ['tabw','tabx','tabg'])b===TABS[v]?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current');
+ if(v==='x'&&!$('alll').children.length)list();
+ scrollTo(0,v==='day'?0:scrolls[v]||0);
+}
+function deeper(){history.pushState({n:++depth},'')}
+function backTo(n){const k=depth-n;depth=n;if(k>0)history.go(-k)}
+function openDay(d){go('day');showDay(d);deeper();$('day').querySelector('h2').focus({preventScroll:true})}
+function closeDay(){backTo(0);go('w');render()}
+function tab(v){
+ if(view===v){scrollTo({top:0,behavior:calm()?'auto':'smooth'});return}
+ if(view==='day')closeDay();
+ if(view!==v)go(v);
+}
+addEventListener('popstate',e=>{
+ const n=e.state&&e.state.n||0;
+ if(n>depth){history.go(depth-n);return} // no going forward into a closed page
+ if(n===depth)return;
+ depth=n;if(playing())stopPlayer();
+ if(!n&&view==='day')go('w');
+ render();
+});
+if(history.state)history.replaceState(null,'');
 $('lvs').addEventListener('click',e=>{const b=e.target.closest('.lvb');if(b&&b.dataset.k!==lv)setLv(b.dataset.k)});
-$('grid').addEventListener('click',e=>{const b=e.target.closest('.day');if(b){showDay(+b.dataset.d);$('detail').scrollIntoView({behavior:'smooth',block:'nearest'})}});
-$('detail').addEventListener('click',e=>{
- if(e.target.id==='mark'){done.has(sel)?done.delete(sel):done.add(sel);save();render()}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.day');if(b)openDay(+b.dataset.d)});
+$('day').addEventListener('click',e=>{
+ if(e.target.id==='back')closeDay();
+ if(e.target.id==='mark'){const was=done.has(sel);was?done.delete(sel):done.add(sel);save();was?render():closeDay()}
  if(e.target.id==='start')start(days[sel-1]);
 });
 
@@ -293,14 +330,7 @@ function list(){
  $('cnt').textContent=q?(hit.length?hit.length+' found':'Nothing found'):'All '+ALL.length+' exercises';$('alll').innerHTML=hit.map(card).join('');
  for(const c of document.querySelectorAll('#lib canvas'))cardWatch.observe(c);
 }
-const scrolls={};
-function tab(x){
- const from=$('lib').hidden?'w':'x',to=x?'x':'w';if(from===to){scrollTo({top:0,behavior:calm()?'auto':'smooth'});return}
- scrolls[from]=scrollY;$('home').hidden=x;$('lib').hidden=!x;
- for(const[b,on]of[['tabw',!x],['tabx',x]])on?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current');
- if(x&&!$('alll').children.length)list();scrollTo(0,scrolls[to]||0);
-}
-$('tabw').addEventListener('click',()=>tab(false));$('tabx').addEventListener('click',()=>tab(true));
+$('tabw').addEventListener('click',()=>tab('w'));$('tabx').addEventListener('click',()=>tab('x'));$('tabg').addEventListener('click',()=>tab('set'));
 $('find').addEventListener('input',list);
 $('lib').addEventListener('click',e=>{
  const b=e.target.closest('.cards button');if(!b)return;const id=b.dataset.id;
@@ -328,7 +358,7 @@ function beep(f=880,ms=150){try{ac=ac||new AudioContext();const o=ac.createOscil
 function start(x){
  steps=[];
  x.items.forEach((it,j)=>{steps.push(it);if(j<x.items.length-1)steps.push({rest:true})});
- si=0;paused=false;$('player').classList.add('on');awake();beep(660);run();
+ si=0;paused=false;$('player').classList.add('on');deeper();awake();beep(660);run();
 }
 function run(){
  clearInterval(timer);
@@ -362,11 +392,11 @@ function finish(){
  $('stage').classList.remove('resting');$('pstep').textContent='Finished';$('plbl').textContent='Day '+sel;$('pname').textContent='Workout complete';$('pbig').textContent='✓';$('ptip').textContent='Nice work. See you tomorrow.';
  $('pause').style.visibility='hidden';$('next').textContent='Close';si=steps.length+1;beep(880);setTimeout(()=>beep(1320),180);
 }
-$('next').addEventListener('click',()=>{if(si>steps.length){close();return}beep(760,80);si++;run()});
+$('next').addEventListener('click',()=>{if(si>steps.length){stopPlayer();closeDay();return}beep(760,80);si++;run()});
 $('more').addEventListener('click',()=>{left+=20;$('pbig').textContent=left});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';if(anim&&!matchMedia('(prefers-reduced-motion:reduce)').matches)paused?anim.pause():anim.resume()});
-function close(){clearInterval(timer);showMove(null);$('player').classList.remove('on');asleep();sel=nextDay()||sel;render()}
-$('quit').addEventListener('click',close);
+function stopPlayer(){clearInterval(timer);showMove(null);$('player').classList.remove('on');asleep()}
+$('quit').addEventListener('click',()=>{const over=si>steps.length;stopPlayer();if(over)closeDay();else{backTo(1);render()}});
 
 render();sync();
 
