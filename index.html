@@ -87,8 +87,24 @@ header p{margin:4px 0 0;color:var(--mute)}
 #move input{font:inherit;flex:1 1 160px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
 #move .row{margin-bottom:14px}
 </style>
+<style>
+#sheet{margin-top:20px;border:1px solid var(--line);border-radius:18px;padding:4px 18px}
+#sheet summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#sheet summary span{font-weight:500;font-size:14px;color:var(--mute);text-align:end}
+#sheet p{margin:0 0 10px;color:var(--mute)}
+#sheet label{display:block;font-weight:800;margin-bottom:10px}
+#sheet input{display:block;width:100%;font:inherit;font-weight:500;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;margin-top:4px}
+#sheet input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#sheet .row{margin-bottom:14px}
+</style>
+<details id="sheet"><summary>Google Sheet<span id="sstat" role="status"></span></summary>
+<p>Saves your finished days to your AbStreak sheet. Without internet, days wait on this phone and are sent later.</p>
+<label>Web app link<input id="surl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+<label>App key<input id="skey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+<div class="row"><button class="go" id="sgo">Save &amp; connect</button></div>
+<p id="smsg" role="status"></p></details>
 <details id="move"><summary>Move or back up progress</summary>
-<p>Your progress is saved on this phone only. Your code now:</p>
+<p>Your code now:</p>
 <div class="row"><input id="code" readonly aria-label="Your progress code"><button class="ghost" id="copy">Copy</button></div>
 <p>Have a code? Type it here. It adds those days to your progress.</p>
 <div class="row"><input id="codein" aria-label="Code to load" placeholder="B1-4" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="go" id="load" style="flex:0 1 auto">Load</button></div>
@@ -139,6 +155,7 @@ const $=id=>document.getElementById(id);
 const nextDay=()=>{for(const x of days)if(!done.has(x.d))return x.d;return null};
 
 function save(){
+ track();
  for(const[k]of LV)try{localStorage.setItem(k==='b'?'abs30':'abs30_'+k,JSON.stringify([...DONE[k]]))}catch(e){}
 }
 function setLv(k){lv=k;days=DAYS[k];done=DONE[k];sel=null;try{localStorage.setItem('abs30_lv',k)}catch(e){}render()}
@@ -195,6 +212,62 @@ $('load').addEventListener('click',()=>{
  save();sel=null;render();$('codein').value='';$('msg').textContent='Done. Your days are added.';
 });
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('code').value);$('msg').textContent='Copied.'}catch(e){$('code').select();$('msg').textContent='Press and hold the code to copy it.'}});
+
+// Google Sheet: every change goes on a list on the phone, then to the Apps Script inside the sheet.
+// abs30_api = link and key, abs30_out = changes not sent yet.
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let api=ls('abs30_api'),out=ls('abs30_out')||[],busy=false,again=0,wait=5000,problem='';
+let seen=copy();
+function copy(){const o={};for(const[k]of LV)o[k]=new Set(DONE[k]);return o}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function queue(op){out=out.filter(o=>o.level!==op.level||o.day!==op.day);out.push(op);ls('abs30_out',out)}
+function track(){ // note what changed since last time
+ if(api)for(const[k]of LV)for(let d=1;d<=30;d++)if(DONE[k].has(d)!==seen[k].has(d))queue({level:k,day:d,done:DONE[k].has(d),at:new Date().toISOString(),on:today()});
+ seen=copy();if(api){stat();clearTimeout(again);again=setTimeout(sync,600)}
+}
+function stat(){$('sstat').textContent=!api?'Not connected':busy?'Saving…':problem?problem:out.length?out.length+' waiting to send':'Saved'}
+async function call(a,ops){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+ try{
+  const r=await fetch(a.url,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:a.key,action:'sync',ops}),signal:c.signal});
+  let j;try{j=JSON.parse(await r.text())}catch(e){if(c.signal.aborted)throw e;throw Object.assign(new Error('That link did not answer correctly. Check it.'),{stop:true})}
+  if(!j.ok)throw Object.assign(new Error(j.code==='AUTH'?'The key is not right.':'Sheet problem: '+j.error),{stop:true});
+  return j;
+ }finally{clearTimeout(t)}
+}
+function accept(j,sent){ // the sheet is the main copy, except for changes still waiting here
+ out=out.filter(o=>!sent.includes(o));ls('abs30_out',out);
+ for(const[k]of LV){DONE[k].clear();(j.done[k]||[]).forEach(d=>DONE[k].add(d))}
+ for(const o of out)o.done?DONE[o.level].add(o.day):DONE[o.level].delete(o.day);
+ const same=LV.every(([k])=>DONE[k].size===seen[k].size&&[...DONE[k]].every(d=>seen[k].has(d)));
+ seen=copy();
+ if(!same){save();if(!playing())render()}
+}
+async function sync(){
+ if(!api||busy)return;
+ clearTimeout(again);busy=true;stat();const sent=out.slice(),a=api;
+ try{accept(await call(a,sent),sent);problem='';wait=5000}
+ catch(e){problem=e.stop?e.message:'';if(!e.stop){again=setTimeout(sync,wait);wait=Math.min(wait*2,300000)}}
+ busy=false;stat();
+ if(!problem&&out.length&&wait===5000)again=setTimeout(sync,300);
+}
+$('sgo').addEventListener('click',async()=>{
+ const a={url:$('surl').value.trim(),key:$('skey').value.trim()},m=$('smsg');
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(a.url)){m.textContent='The link should start with https://script.google.com and end with /exec.';return}
+ if(!a.key){m.textContent='Paste the app key too.';return}
+ if(busy){m.textContent='Still saving. Try again in a moment.';return}
+ m.textContent='Connecting…';busy=true;$('sgo').disabled=true;
+ // days already done on this phone are added to the sheet
+ const first=[];for(const[k]of LV)for(const d of DONE[k])if(!out.some(o=>o.level===k&&o.day===d))first.push({level:k,day:d,done:true,first:true});
+ const sent=out.concat(first);
+ try{const j=await call(a,sent);api=a;ls('abs30_api',a);problem='';accept(j,sent);m.textContent='Connected. Your progress is in the sheet.'}
+ catch(e){m.textContent=e.stop?e.message:'Could not reach the sheet. Check your internet and try again.'}
+ busy=false;$('sgo').disabled=false;stat();
+});
+if(api){$('surl').value=api.url;$('skey').value=api.key}
+stat();
+addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 
 // keep the screen on during a workout
 let wake=null;
@@ -295,7 +368,7 @@ $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=p
 function close(){clearInterval(timer);showMove(null);$('player').classList.remove('on');asleep();sel=nextDay()||sel;render()}
 $('quit').addEventListener('click',close);
 
-render();
+render();sync();
 
 // works offline; ask the browser not to clear progress
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
