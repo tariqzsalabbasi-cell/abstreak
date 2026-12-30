@@ -19,10 +19,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system
 h1,h2{font-weight:800;line-height:1.05;margin:0}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.wrap{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<div class="wrap">
+<div class="wrap" id="home">
 <style>
 header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:16px}
 header h1{font-size:clamp(32px,8vw,44px)}
@@ -94,6 +95,35 @@ header p{margin:4px 0 0;color:var(--mute)}
 <p id="msg" role="status"></p></details>
 <p style="color:var(--mute);font-size:13px;margin-top:24px">Same plans as your old app. Stop if you feel pain, and check with a doctor before starting if you have back or health concerns.</p>
 </div>
+
+<style>
+#lib h1{font-size:clamp(32px,8vw,44px);margin-bottom:14px}
+#lib h2{font-size:22px;margin:24px 0 4px}
+#lib p{margin:0 0 12px;color:var(--mute)}
+#find{font:inherit;width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+#find:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:600px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cards button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:8px 8px 12px;font-size:15px;line-height:1.25;display:flex;flex-direction:column;align-items:center}
+.cards canvas{width:100%;height:104px;margin-bottom:6px}
+.cards small{color:var(--mute);font-size:13px;margin-top:4px}
+#tabs{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{flex:0 1 240px;background:none;color:var(--mute);border-radius:0;min-height:60px;font-weight:800;border-top:3px solid transparent}
+#tabs button:focus-visible{outline-offset:-4px}
+#tabs button[aria-current]{color:var(--ink);border-top-color:var(--acc)}
+#show{width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:18px;text-align:center}
+#show::backdrop{background:rgb(0 0 0/.6)}
+#show canvas{display:block;width:100%;height:min(66vw,48vh,340px)}
+#show h2{font-size:28px;margin-top:10px}#show p{color:var(--mute);margin:8px 0 16px}#show button{width:100%}
+</style>
+<div class="wrap" id="lib" hidden>
+<h1>Exercises</h1>
+<input id="find" type="search" placeholder="Search" aria-label="Search exercises" autocomplete="off">
+<section id="chk"><h2>Please check these 5</h2><p>I guessed how these are done. Tell me if one is wrong.</p><div class="cards" id="chkl"></div></section>
+<h2 id="cnt"></h2><div class="cards" id="alll"></div>
+</div>
+<nav id="tabs" aria-label="Main"><button id="tabw" aria-current="page">Workouts</button><button id="tabx">Exercises</button></nav>
+<dialog id="show" aria-labelledby="sname"><canvas id="smove" role="img"></canvas><h2 id="sname"></h2><p id="slv"></p><button class="go" id="sclose">Close</button></dialog>
 
 <script src="moves.js"></script>
 <script>
@@ -176,6 +206,44 @@ async function awake(){try{if(playing()&&(!wake||wake.released))wake=await navig
 function asleep(){if(wake){wake.release().catch(()=>{});wake=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){awake();if(ac&&ac.state!=='running')ac.resume().catch(()=>{})}});
 
+// exercises tab: every exercise with its animation
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const GUESS={235:'Both legs down, then up one by one',169:'Lift one knee, clap under it',178:'Lean back, turn side to side',236:'Straight legs, then knees to chest',252:'Arms and knees come together'};
+const cards=new Map();let shown=null;
+const levels=id=>LV.filter(([k])=>DAYS[k].some(x=>x.items&&x.items.some(i=>i.id===id))).map(x=>x[2]).join(', ');
+const cardWatch=new IntersectionObserver(es=>{for(const e of es){ // only cards on screen move
+ const c=e.target,a=cards.get(c);
+ if(!e.isIntersecting){if(a)a.stop();cards.delete(c)}
+ else if(!a&&window.AbMoves)cards.set(c,AbMoves.play(c,c.dataset.m,{still:calm()}));
+}},{rootMargin:'80px'});
+const card=(id,note)=>`<button data-id="${id}"><canvas data-m="${id}" aria-hidden="true"></canvas>${nm(id)}${note?`<small>${note}</small>`:''}</button>`;
+const ALL=Object.keys(P.names).sort((a,b)=>nm(a).localeCompare(nm(b)));
+function list(){
+ cardWatch.disconnect();for(const a of cards.values())a.stop();cards.clear();
+ const q=$('find').value.toLowerCase().replace(/[^a-z0-9]/g,''),hit=ALL.filter(i=>nm(i).toLowerCase().replace(/[^a-z0-9]/g,'').includes(q));
+ $('chk').hidden=!!q;$('chkl').innerHTML=q?'':Object.keys(GUESS).map(i=>card(i,GUESS[i])).join('');
+ $('cnt').textContent=q?(hit.length?hit.length+' found':'Nothing found'):'All '+ALL.length+' exercises';$('alll').innerHTML=hit.map(i=>card(i)).join('');
+ for(const c of document.querySelectorAll('#lib canvas'))cardWatch.observe(c);
+}
+const scrolls={};
+function tab(x){
+ const from=$('lib').hidden?'w':'x',to=x?'x':'w';if(from===to){scrollTo({top:0,behavior:calm()?'auto':'smooth'});return}
+ scrolls[from]=scrollY;$('home').hidden=x;$('lib').hidden=!x;
+ for(const[b,on]of[['tabw',!x],['tabx',x]])on?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current');
+ if(x&&!$('alll').children.length)list();scrollTo(0,scrolls[to]||0);
+}
+$('tabw').addEventListener('click',()=>tab(false));$('tabx').addEventListener('click',()=>tab(true));
+$('find').addEventListener('input',list);
+$('lib').addEventListener('click',e=>{
+ const b=e.target.closest('.cards button');if(!b)return;const id=b.dataset.id;
+ $('sname').textContent=nm(id);$('slv').textContent=(GUESS[id]?GUESS[id]+'. ':'')+'Used in: '+levels(id);$('smove').setAttribute('aria-label',nm(id)+' animation');
+ $('show').showModal();if(window.AbMoves)shown=AbMoves.play($('smove'),id,{still:calm()});
+});
+$('smove').addEventListener('click',()=>{if(shown)shown.playing?shown.pause():shown.resume()});
+$('sclose').addEventListener('click',()=>$('show').close());
+$('show').addEventListener('click',e=>{if(e.target===$('show'))$('show').close()});
+$('show').addEventListener('close',()=>{if(shown)shown.stop();shown=null});
+
 // exercise animation; with "reduce motion" on it shows a still picture, tap to play
 let anim=null;
 function showMove(id){
@@ -183,7 +251,7 @@ function showMove(id){
  c.setAttribute('aria-label',nm(id)+' animation');anim=A.play(c,id,{still:matchMedia('(prefers-reduced-motion:reduce)').matches});
 }
 $('pmove').addEventListener('click',()=>{if(anim)anim.playing?anim.pause():anim.resume()});
-const redraw=()=>{if(anim)anim.redraw()};
+const redraw=()=>{for(const a of [anim,shown,...cards.values()])if(a)a.redraw()};
 addEventListener('resize',redraw);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
 
 // player
