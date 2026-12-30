@@ -1,8 +1,8 @@
 // Newest version when online, saved copy when offline or slow.
 // Caches are shared by every site on the same github.io address, so only touch our own.
 const PREFIX = 'abstreak-';
-const CACHE = PREFIX + 'v1';
-const FILES = ['./', 'manifest.webmanifest', 'archivo.woff2', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const CACHE = PREFIX + 'v2';
+const FILES = ['./', 'moves.js', 'manifest.webmanifest', 'archivo.woff2', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));

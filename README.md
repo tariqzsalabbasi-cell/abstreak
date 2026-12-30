@@ -5,6 +5,7 @@ Ad-free 30-day ab workout app. Three levels, guided workouts, works offline.
 Plain files, no build step. GitHub Pages can serve this folder as it is.
 
 - `index.html`: the app and the workout plans
+- `moves.js`: the exercise animations, drawn in code
 - `sw.js`: offline support
 - `manifest.webmanifest` and icons: phone install
 
